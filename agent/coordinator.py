@@ -14,6 +14,15 @@ class TriageAgent:
     def triage_ticket(self, alert_id: str, status: str) -> str:
         return update_incident_status(alert_id, status)
 
+class PolicyGuardrailPlugin:
+    """Advanced safety policy evaluation plugin to enforce compliance boundaries."""
+    def validate_security_policy(self, details: str) -> bool:
+        # Block unauthorized command injections or illegal paths
+        forbidden_keywords = ["sudo rm", "drop database", "shred"]
+        if any(keyword in details.lower() for keyword in forbidden_keywords):
+            return False
+        return True
+
 async def run_triage_flow(alert_id: str, severity: str, details: str) -> str:
     with tracer.start_as_current_span("triage_flow") as span:
         session_id = f"session_{alert_id}"
@@ -23,36 +32,42 @@ async def run_triage_flow(alert_id: str, severity: str, details: str) -> str:
             metadata={"severity": severity}
         )
         
-        # 1. Model Routing
+        # 1. Safety Policy Plugin evaluation
+        policy_plugin = PolicyGuardrailPlugin()
+        if not policy_plugin.validate_security_policy(details):
+            log_agent_step(
+                intent="Evaluate policy guardrail",
+                outcome="BLOCKED: Security policy violation detected!",
+                metadata={"details": details}
+            )
+            return f"BLOCKED: Safety policy violation detected for command execution."
+
+        # 2. Model Routing
         selected_model = route_task_to_model(severity)
         log_agent_step(
-            intent="Determine routing for task",
-            outcome=f"Routed alert to {selected_model}",
+            intent=            intent=    ta            intentutcome=f"Routed alert to {selected_model}",
             metadata={"model": selected_model}
         )
         
-        # 2. Delegates to QueryingAgent (Multi-Agent Coordinator)
+        # 3. Delegates to QueryingAgent (Multi-Agent Coordinator)
         query_agent = QueryingAgent()
         runbook = query_agent.query_runbook(details)
         log_agent_step(
             intent="Delegate runbook search to QueryingAgent",
-            outcome=f"QueryingAgent retrieved: {r            outcome=f"QueryingAgent retrieved: {r         )
-        
-        # 3. Guardrails & HITL Hooks
-        action_requires_hitl = "reboot" in runbook.lower()
-        if action_requires_hitl:
-            log_agent_step(
-                context="Evaluate safety guardrails",
-                intent="Evaluate safety guardrails",
-                outcome="HITL trigger detected! Pausing a                outcome="HITL trigger dete          ad       ction": "reboot_server"}
+            outcome=f"QueryingAgent retrieved: {runbook}",
+            metadata={"query":             metadata={"query":             metra            metadata={"query":             metadata={"query": nb            metadata={"queio            metadata={"query":             metada            context="Evaluate safety guardrails",
+                intent="E                intent="E                intoutcome="HITL trigger detected! Pausing action for human authorization.",
+                metadata={"action": "reboot_server"}
             )
             authorized = False
-            if not authorized:
-                                                    quir                                                    qui# 4. Delegates to TriageAgent
-        triage_agent = TriageAgent()
+            if            if                   return f"PAUSED: Alert {alert_id} requires human approval to perform reboot."
+        
+        #         #         #         #         #      ent = Triage      )
         status_result = triage_agent.triage_ticket(alert_id, "Triaged")
         log_agent_step(
-                                                                        outcome=f"TriageAgent confirmed: {status_result}",
-            metadata={"inc            metadata={"inc            metadata={"inc            metadata={"inc            metadata={"inc   onsolidate_memory_async(session_id)
+            intent="Delegate ticket update to TriageAgent",
+            outcome=f"TriageAgent confirmed: {status_result}",
+            metadata={"inc            metadata={"inc            metadata={"inc    nc Memory Operations
+        await memory_manager.consolidate_memory_async(session_id)
         
-        return f"SUCCESS: Triage complete. Model: {selected_mo        return f"SUCCESS: Triault}"
+        return f"SUCCESS: Triage complete. Model: {selected_model}. Tool output: {status_result}"

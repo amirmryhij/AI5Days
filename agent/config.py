@@ -1,30 +1,29 @@
 import os
 
-SUPPORT_SYSTEM_INSTRUCTIONS = """
-You are SupportOps, an automated IT Incident Triage Agent.
-Your mission is to analyze synthetic system alerts, query runbooks, and set incident statuses.
+def load_secret_api_key() -> str:
+    """Securely resolves API keys from the secret management storage environment.
+    
+    Returns:
+        str: The resolved secure api key.
+    """
+    # 1. Look for mounted GCP Secret Manager engine file paths
+    secret_path = "/secrets/gemini-api-key"
+    if os.path.exists(secret_path):
+        with open(secret_path, "r") as f:
+            return f.read().strip()
+            
+    # 2. Fallback to secure environment variable
+    return os.getenv("GEMINI_API_KEY", "mock-key-prod-safeguard")
 
-OPERATIONAL GUIDELINES:
-1. Always begin by querying the knowledge base for the relevant runbook.
-2. [SAFEGUARD] IF a runbook recommends a reboot or any irreversible action, you MUST pause and ask for Human-in-the-Loop (HITL) confirmation.
-3. Use the update_incident_status tool to set the ticket status once triage is complete.
-4. Never make up incident IDs. Use the IDs provided in the incoming alerts.
-"""
-
-DEVELOPMENT_MODEL_FLASH = "gemini-2.5-flash"
-DEVELOPMENT_MODEL_PRO = "gemini-2.5-pro"
-
-def route_task_to_model(alert_severity: str) -> str:
-    """Intelligently routes tasks to optimize cost (Token Burn) vs capability.
+def route_task_to_model(severity: str) -> str:
+    """Intelligently routes tasks based on priority and cost considerations.
 
     Args:
-        alert_severity (str): The severity level of the incoming alert.
+        severity (str): Incident severity level (e.g., "Critical", "low").
 
     Returns:
-        str: The model identifier to use.
+        str: Chosen model identifier.
     """
-    if alert_severity.lower() in ["critical", "high"]:
-        return DEVELOPMENT_MODEL_PRO  # Pro for complex planning and safety
-    return DEVELOPMENT_MODEL_FLASH  # Flash for simple, high-volume triage
-
-os.environ["GEMINI_SYSTEM_INSTRUCTIONS"] = SUPPORT_SYSTEM_INSTRUCTIONS
+    if severity.lower() == "critical":
+        return "gemini-2.5-pro"
+    return "gemini-3.7-flash"
