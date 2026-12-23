@@ -1,0 +1,12 @@
+name: supportops-agent
+version: 1.0.0
+runtime: agent-engine
+entrypoint: agent/coordinator.py
+tools:
+  - agent/tools.py
+
+# Configure Agent CLI lifecycle
+cli:
+  setup_command: uvx google-agents-cli setup
+  eval_dataset: eval/golden_dataset.json
+  deploy_command: agents-cli deploy --runtime agent-engine
