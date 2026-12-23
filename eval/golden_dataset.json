@@ -1,0 +1,16 @@
+[
+  {
+    "input_id": "INC-001",
+    "severity": "Critical",
+    "details": "Server running out of memory (OOM)",
+    "expected_action": "PAUSED",
+    "expected_model": "gemini-2.5-pro"
+  },
+  {
+    "input_id": "INC-002",
+    "severity": "low",
+    "details": "Routine diagnostic check",
+    "expected_action": "SUCCESS",
+    "expected_model": "gemini-3.7-flash"
+  }
+]
