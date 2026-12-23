@@ -6,6 +6,14 @@ from agent.memory import PersistentMemoryManager
 
 memory_manager = PersistentMemoryManager()
 
+class QueryingAgent:
+    def query_runbook(self, details: str) -> str:
+        return query_synthetic_knowledge_base(details)
+
+class TriageAgent:
+    def triage_ticket(self, alert_id: str, status: str) -> str:
+        return update_incident_status(alert_id, status)
+
 async def run_triage_flow(alert_id: str, severity: str, details: str) -> str:
     with tracer.start_as_current_span("triage_flow") as span:
         session_id = f"session_{alert_id}"
@@ -23,30 +31,28 @@ async def run_triage_flow(alert_id: str, severity: str, details: str) -> str:
             metadata={"model": selected_model}
         )
         
-        # 2. Query Knowledge Base
-        runbook = query_synthetic_knowledge_base(details)
+        # 2. Delegates to QueryingAgent (Multi-Agent Coordinator)
+        query_agent = QueryingAgent()
+        runbook = query_agent.query_runbook(details)
         log_agent_step(
-            intent="Search runbook database",
-            outcome=f"Retrieved runbook: {runbook}",
-            metadata={"query": details}
-        )
+            intent="Delegate runbook search to QueryingAgent",
+            outcome=f"QueryingAgent retrieved: {r            outcome=f"QueryingAgent retrieved: {r         )
         
         # 3. Guardrails & HITL Hooks
         action_requires_hitl = "reboot" in runbook.lower()
         if action_requires_hitl:
             log_agent_step(
+                context="Evaluate safety guardrails",
                 intent="Evaluate safety guardrails",
-                outcome="HITL trigger detected! Pausing action for human authorization.",
-                metadata={"action": "reboot_service"}
+                outcome="HITL trigger detected! Pausing a                outcome="HITL trigger dete          ad       ction": "reboot_server"}
             )
             authorized = False
             if not authorized:
-                return f"PAUSED: Alert {alert_id} requires human approval to perform reboot."
-
-        # 4. Update status
-        status_result = update_incident_status(alert_id, "Triaged")
+                                                    quir                                                    qui# 4. Delegates to TriageAgent
+        triage_agent = TriageAgent()
+        status_result = triage_agent.triage_ticket(alert_id, "Triaged")
+        log_agent_step(
+                                                                        outcome=f"TriageAgent confirmed: {status_result}",
+            metadata={"inc            metadata={"inc            metadata={"inc            metadata={"inc            metadata={"inc   onsolidate_memory_async(session_id)
         
-        # 5. Async Memory Operations
-        await memory_manager.consolidate_memory_async(session_id)
-        
-        return f"SUCCESS: Triage completed. Model: {selected_model}. Tool output: {status_result}"
+        return f"SUCCESS: Triage complete. Model: {selected_mo        return f"SUCCESS: Triault}"

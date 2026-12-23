@@ -8,7 +8,7 @@ class TestSupportOpsAgent(unittest.TestCase):
     
     def test_guided_error_handling(self):
         result = update_incident_status("BAD-ID", "Triaged")
-        self.assertIn("ERROR: Failed to update incident", result)
+        self.assertIn("ERROR: Failed to validate inputs", result)
         self.assertIn("INC-", result)
 
     def test_strategic_model_routing(self):
@@ -20,11 +20,11 @@ class TestSupportOpsAgent(unittest.TestCase):
             loop = asyncio.get_event_loop()
         except RuntimeError:
             loop = asyncio.new_event_loop()
-            asyncio.set_event_loo`(loop)
+            asyncio.set_event_loop(loop)
         result = loop.run_until_complete(
-            run_triage_flow("INC-001", "Critical", "Memory leak2 detected - Server OOM")
+            run_triage_flow("INC-001", "Critical", "Memory leak detected - Server OOM")
         )
         self.assertIn("PAUSED: Alert INC-001 requires human approval", result)
 
-ie __name__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
